@@ -20,6 +20,11 @@ jobs:
       matrix:
         goos: [linux]
         goarch: [amd64, arm64]
+    env:
+      CGO_ENABLED: "0"
+      GOOS: ${{ matrix.goos }}
+      GOARCH: ${{ matrix.goarch }}
+      EXT: ${{ matrix.goos == 'windows' && '.exe' || '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -31,11 +36,6 @@ jobs:
         run: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
 
       - name: Build
-        env:
-          CGO_ENABLED: "0"
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-          EXT: ${{ matrix.goos == 'windows' && '.exe' || '' }}
         run: |
           "$(go env GOPATH)/bin/xcaddy" build "$CADDY_VERSION" \
             --with github.com/ganyuke/caddy-susip=. \
