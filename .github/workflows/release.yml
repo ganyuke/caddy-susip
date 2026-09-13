@@ -33,6 +33,9 @@ jobs:
           go-version-file: go.mod
 
       - name: Install xcaddy
+        env:
+          GOOS: ""
+          GOARCH: ""
         run: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
 
       - name: Build
