@@ -1,0 +1,37 @@
+example.com {
+	route {
+		susip {
+			country_db /var/lib/GeoIP/GeoLite2-Country.mmdb
+			asn_db /var/lib/GeoIP/GeoLite2-ASN.mmdb
+
+			# optional paid Maxmind dataset for VPN, proxy, Tor, hosting-provder flags
+			anonymous_db /var/lib/GeoIP/GeoIP2-Anonymous-IP.mmdb
+
+			# example country policy: block all IPs but those from the United States
+			# (needs country_db)
+			allow_countries US
+			unknown_country_disliked true
+
+			# setup for importing list of ASN you don't like (e.g. Azure or AWS)
+			# (needs asn_db)
+			disliked_asns {
+				import /etc/caddy/disliked_asns.txt
+			}
+		}
+
+		@needs_auth expression `{susip.requires_auth} == true`
+
+		forward_auth @needs_auth authelia:9091 {
+			uri /api/authz/forward-auth
+			header_up X-Susip-IP {susip.client_ip}
+			header_up X-Susip-Country {susip.country_code}
+			header_up X-Susip-ASN {susip.asn}
+			header_up X-Susip-ASN-Org {susip.asn_org}
+			header_up X-Susip-ASN-Network {susip.asn_network}
+			header_up X-Susip-Reason {susip.reason}
+			copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
+		}
+
+		reverse_proxy service:8080
+	}
+}

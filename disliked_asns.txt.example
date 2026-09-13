@@ -1,0 +1,11 @@
+# example for ingesting newline-delimited lists like the only-text list from https://github.com/brianhama/bad-asn-list
+# supports notating as either pure ASN number or with an AS prefix.
+
+# OVH
+16276
+
+# Hetzner
+AS24940
+
+# DigitalOcean
+14061

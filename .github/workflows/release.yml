@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CADDY_VERSION: v2.11.4
+
+jobs:
+  build:
+    name: Build ${{ matrix.goos }} ${{ matrix.goarch }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        goos: [linux]
+        goarch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Install xcaddy
+        run: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          EXT: ${{ matrix.goos == 'windows' && '.exe' || '' }}
+        run: |
+          "$(go env GOPATH)/bin/xcaddy" build "$CADDY_VERSION" \
+            --with github.com/ganyuke/caddy-susip=. \
+            --with github.com/caddy-dns/cloudflare@latest \
+            --with github.com/mholt/caddy-ratelimit@latest \
+            --output "caddy_${GOOS}_${GOARCH}${EXT}"
+
+      - name: Verify binary
+        run: |
+          file "caddy_${GOOS}_${GOARCH}${EXT}"
+          go version -m "caddy_${GOOS}_${GOARCH}${EXT}" | tee "modules_${GOOS}_${GOARCH}.txt"
+          grep -q "github.com/ganyuke/caddy-susip" "modules_${GOOS}_${GOARCH}.txt"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: caddy_${{ matrix.goos }}_${{ matrix.goarch }}
+          path: |
+            caddy_${{ matrix.goos }}_${{ matrix.goarch }}*
+            modules_${{ matrix.goos }}_${{ matrix.goarch }}.txt
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+          path: dist
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum caddy_* > checksums.txt
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          working_directory: dist
+          files: |
+            caddy_*
+            checksums.txt
+          fail_on_unmatched_files: true
+          generate_release_notes: true
