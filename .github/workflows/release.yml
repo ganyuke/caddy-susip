@@ -9,12 +9,12 @@ permissions:
   contents: write
 
 env:
-  CADDY_VERSION: v2.11.4
+  CADDY_VERSION: v2.11.7
 
 jobs:
   build:
     name: Build ${{ matrix.goos }} ${{ matrix.goarch }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -62,7 +62,7 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/')
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/download-artifact@v8
         with:
